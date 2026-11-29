@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loading Screen</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #carousel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #track {
+      display: flex;
+      height: 100%;
+      will-change: transform;
+      transition: transform 1s cubic-bezier(.77, 0, .18, 1);
+    }
+
+    #track.no-anim { transition: none; }
+
+    #track img {
+      flex: 0 0 100vw;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="carousel">
+    <div id="track"></div>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const images = [
+      'konoha.jpg',
+      'https://lord-meca.github.io/ketto-loading-screen-temp/sources-chaudes.jpg'
+    ];
+
+    const DELAY = 6000;        // temps d'affichage de chaque image (ms)
+    const SLIDE_TIME = 1000;   // doit correspondre à la transition CSS (ms)
+    // ====================
+
+    const track = document.getElementById('track');
+    [...images, images[0]].forEach(src => {      // clone de la 1ère image à la fin = boucle sans coupure
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';   // évite les blocages anti-hotlink
+      img.draggable = false;
+      let tries = 0;
+      img.onerror = () => {                 // réessaie 3 fois en cas d'échec
+        console.warn('Image KO :', src);
+        if (tries++ < 3) setTimeout(() => { img.src = src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now(); }, 1500);
+      };
+      img.src = src;
+      track.appendChild(img);
+    });
+
+    let index = 0;
+
+    function goTo(i) {
+      track.style.transform = `translateX(${-i * 100}vw)`;
+    }
+
+    function next() {
+      index++;
+      goTo(index);
+    }
+
+    // Arrivé sur le clone : on revient instantanément à la vraie 1ère image
+    track.addEventListener('transitionend', () => {
+      if (index === images.length) {
+        track.classList.add('no-anim');
+        index = 0;
+        goTo(0);
+        void track.offsetWidth;                  // force le reflow
+        track.classList.remove('no-anim');
+      }
+    });
+
+    window.onload = () => {
+      setInterval(next, DELAY);
+
+      const sound = document.getElementById('loading-sound');
+      sound.volume = 0.5;
+      sound.play().catch(() => {});
+    };
+  </script>
+</body>
+</html>
