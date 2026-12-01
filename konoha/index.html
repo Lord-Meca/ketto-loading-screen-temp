@@ -6,17 +6,25 @@
   <title>Loading Screen</title>
   <style>
     html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-    #carousel { position:fixed; top:0; left:0; width:100%; height:100%; overflow:hidden; }
+    #carousel { position:fixed; top:0; left:0; width:100%; height:100%; overflow:hidden; background:#000; }
     .slide {
       position:absolute; top:0; left:0; width:100%; height:100%;
       object-fit:cover; user-select:none; pointer-events:none;
-      -webkit-transform:translate3d(100%,0,0); transform:translate3d(100%,0,0);
+      opacity:0;                       /* change instantanement, jamais anime */
     }
-    .anim { -webkit-transition:-webkit-transform 0.8s ease-in-out; transition:transform 0.8s ease-in-out; }
+    .slide.on { opacity:1; }
+    #fade {
+      position:absolute; top:0; left:0; width:100%; height:100%;
+      background:#000; opacity:0; pointer-events:none;
+      -webkit-transition:opacity 0.7s ease-in-out; transition:opacity 0.7s ease-in-out;
+    }
+    #fade.black { opacity:1; }
   </style>
 </head>
 <body>
-  <div id="carousel"></div>
+  <div id="carousel">
+    <div id="fade"></div>
+  </div>
 
   <script>
     // ====== CONFIG ======
@@ -24,11 +32,12 @@
       'konoha.jpg',
       'https://lord-meca.github.io/ketto-loading-screen-temp/sources-chaudes.jpg'
     ];
-    const DELAY = 6000;       // temps d'affichage de chaque image (ms)
-    const SLIDE_TIME = 800;   // doit correspondre a la transition CSS (ms)
+    const DELAY = 6000;      // temps d'affichage de chaque image (ms)
+    const FADE_TIME = 700;   // doit correspondre a la transition CSS (ms)
     // ====================
 
     const box = document.getElementById('carousel');
+    const fade = document.getElementById('fade');
     const slides = images.map(src => {
       const img = new Image();
       img.className = 'slide';
@@ -36,29 +45,21 @@
       let tries = 0;
       img.onerror = () => { if (tries++ < 3) setTimeout(() => { img.src = src + '?r=' + Date.now(); }, 1500); };
       img.src = src;
-      box.appendChild(img);
+      box.insertBefore(img, fade);
       return img;
     });
 
-    let cur = 0, busy = false;
-    slides[0].style.transform = 'translate3d(0,0,0)';
+    let cur = 0;
+    slides[0].className = 'slide on';
 
     function next() {
-      if (busy) return;
-      busy = true;
-      const n = (cur + 1) % slides.length;
-      const a = slides[cur], b = slides[n];
-      b.classList.remove('anim');
-      b.style.transform = 'translate3d(100%,0,0)';
-      void b.offsetWidth;
-      a.classList.add('anim'); b.classList.add('anim');
-      a.style.transform = 'translate3d(-100%,0,0)';
-      b.style.transform = 'translate3d(0,0,0)';
+      fade.className = 'black';                       // 1. fondu vers le noir
       setTimeout(() => {
-        a.classList.remove('anim');
-        a.style.transform = 'translate3d(100%,0,0)';
-        cur = n; busy = false;
-      }, SLIDE_TIME + 50);
+        slides[cur].className = 'slide';              // 2. changement d'image (ecran noir)
+        cur = (cur + 1) % slides.length;
+        slides[cur].className = 'slide on';
+        setTimeout(() => { fade.className = ''; }, 50);   // 3. fondu depuis le noir
+      }, FADE_TIME + 30);
     }
 
     window.onload = () => { setInterval(next, DELAY); };
