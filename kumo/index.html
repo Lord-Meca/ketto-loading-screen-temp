@@ -21,7 +21,9 @@
   <div id="frame"><img id="sceneImg" src="scene.jpg" alt="" draggable="false"><canvas id="fx" width="640" height="360"></canvas></div>
   <img id="pic" alt="" draggable="false">
   <div id="fade"></div>
-  <audio id="music" loop preload="auto" src="https://lord-meca.github.io/ketto-loading-screen-temp/theme.mp3"></audio>
+  <audio id="music" autoplay loop preload="auto">
+    <source src="https://lord-meca.github.io/ketto-loading-screen-temp/theme.mp3" type="audio/mpeg">
+  </audio>
 
   <script>
     // ====== CONFIG ======
@@ -112,23 +114,32 @@
     // ---- musique en boucle (volume doux, entree en fondu) ----
     const MUSIC_VOLUME = 0.25;   // 0 = muet, 1 = max
     const music = document.getElementById('music');
-    music.volume = 0;
-    function startMusic() {
-      const p = music.play();
-      const ok = () => {
-        let v = 0;                                     // montee progressive du volume sur ~2 s
-        const t = setInterval(() => {
-          v = Math.min(MUSIC_VOLUME, v + MUSIC_VOLUME / 20);
-          music.volume = v;
-          if (v >= MUSIC_VOLUME) clearInterval(t);
-        }, 100);
-      };
-      if (p && p.then) p.then(ok).catch(() => {});
-      else ok();
+    let fading = false;
+    function fadeInMusic() {
+      if (fading) return; fading = true;
+      let v = 0; music.volume = 0;
+      const t = setInterval(() => {
+        v = Math.min(MUSIC_VOLUME, v + MUSIC_VOLUME / 20);
+        try { music.volume = v; } catch (e) {}
+        if (v >= MUSIC_VOLUME) clearInterval(t);
+      }, 100);
     }
-    music.addEventListener('ended', () => { music.currentTime = 0; music.play(); });   // securite boucle
-    startMusic();
-    document.addEventListener('click', () => { if (music.paused) startMusic(); });     // si le navigateur bloque l'autoplay
+    function tryPlay() {
+      if (!music.paused) { fadeInMusic(); return; }
+      try {
+        const p = music.play();
+        if (p && p.then) p.then(fadeInMusic).catch(() => {});
+        else fadeInMusic();
+      } catch (e) {}
+    }
+    music.volume = MUSIC_VOLUME;                       // volume correct des le depart
+    music.addEventListener('canplay', tryPlay);
+    music.addEventListener('canplaythrough', tryPlay);
+    music.addEventListener('ended', () => { music.currentTime = 0; tryPlay(); });
+    window.addEventListener('load', tryPlay);
+    document.addEventListener('click', tryPlay);
+    setInterval(() => { if (music.paused) tryPlay(); }, 1500);   // reessaie tant que ca ne joue pas
+    tryPlay();
 
     // ---- boucle d'animation (arretee pendant les transitions) ----
     let running = false, raf = 0, last = 0;
