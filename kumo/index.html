@@ -21,6 +21,7 @@
   <div id="frame"><img id="sceneImg" src="scene.jpg" alt="" draggable="false"><canvas id="fx" width="640" height="360"></canvas></div>
   <img id="pic" alt="" draggable="false">
   <div id="fade"></div>
+  <audio id="music" loop preload="auto" src="https://lord-meca.github.io/ketto-loading-screen-temp/theme.mp3"></audio>
 
   <script>
     // ====== CONFIG ======
@@ -106,6 +107,28 @@
       }
       return { step: step, reset: reset };
     })();
+
+
+    // ---- musique en boucle (volume doux, entree en fondu) ----
+    const MUSIC_VOLUME = 0.25;   // 0 = muet, 1 = max
+    const music = document.getElementById('music');
+    music.volume = 0;
+    function startMusic() {
+      const p = music.play();
+      const ok = () => {
+        let v = 0;                                     // montee progressive du volume sur ~2 s
+        const t = setInterval(() => {
+          v = Math.min(MUSIC_VOLUME, v + MUSIC_VOLUME / 20);
+          music.volume = v;
+          if (v >= MUSIC_VOLUME) clearInterval(t);
+        }, 100);
+      };
+      if (p && p.then) p.then(ok).catch(() => {});
+      else ok();
+    }
+    music.addEventListener('ended', () => { music.currentTime = 0; music.play(); });   // securite boucle
+    startMusic();
+    document.addEventListener('click', () => { if (music.paused) startMusic(); });     // si le navigateur bloque l'autoplay
 
     // ---- boucle d'animation (arretee pendant les transitions) ----
     let running = false, raf = 0, last = 0;
